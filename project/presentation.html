@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevOps 프로젝트 발표</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --bg: #F4F4F1;
+    --paper: #FFFFFF;
+    --ink: #151515;
+    --body: #55555A;
+    --mute: #9A9A9F;
+    --line: #DCDCD8;
+    --accent: #6B3FA8;      /* 진한 보라 */
+    --lav: #D8BFD8;         /* THEME_COLOR */
+    --warn: #C2410C;
+    --ok: #2F7D4F;
+    --mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #E6E6E2; overflow: hidden; }
+  body { word-break: keep-all; overflow-wrap: break-word; font-family: Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: var(--ink); }
+
+  /* ---------- 16:9 무대 ---------- */
+  .viewport { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .stage { width: 1600px; height: 900px; position: relative; background: var(--bg); transform-origin: center; box-shadow: 0 10px 40px rgba(0,0,0,.12); overflow: hidden; }
+
+  /* 공통 머리글 / 바닥글 */
+  .chrome-top { position: absolute; left: 96px; right: 96px; top: 40px; display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: var(--mute); letter-spacing: .5px; z-index: 5; }
+  .chrome-top b { color: var(--ink); font-weight: 800; letter-spacing: 1px; }
+  .chrome-top::after { content: ""; position: absolute; left: 0; right: 0; top: 32px; height: 1px; background: var(--line); }
+  .chrome-bottom { position: absolute; left: 96px; right: 96px; bottom: 36px; display: flex; justify-content: space-between; font-size: 15px; color: var(--mute); z-index: 5; }
+  .progress { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--ink); transition: width .5s cubic-bezier(.2,.7,.2,1); z-index: 6; }
+
+  /* ---------- 슬라이드 ---------- */
+  .slide { position: absolute; inset: 0; padding: 120px 96px 90px; display: flex; flex-direction: column; opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
+  .slide.active { opacity: 1; visibility: visible; transition: opacity .45s ease; }
+
+  /* 등장 애니메이션: .a 요소는 --d 순서대로 올라오며 나타남 */
+  .a { opacity: 0; }
+  .slide.active .a { animation: up .8s cubic-bezier(.2,.75,.2,1) both; animation-delay: calc(var(--d, 0) * 110ms + 150ms); }
+  .slide.active .a.pop { animation-name: pop; animation-duration: .6s; }
+  .slide.active .a.fade { animation-name: fade; }
+  .slide.active .a.left { animation-name: fromLeft; }
+  @keyframes up { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fromLeft { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+
+  /* 클릭으로 하나씩 보여주는 요소 */
+  .f { opacity: 0; transform: translateY(18px); transition: opacity .5s ease, transform .5s cubic-bezier(.2,.75,.2,1); }
+  .f.on { opacity: 1; transform: none; }
+
+  /* 제목 */
+  .head { display: flex; align-items: baseline; gap: 22px; margin-bottom: 44px; }
+  .num { font-size: 22px; font-weight: 800; color: var(--accent); letter-spacing: 1px; }
+  .num.warn { color: var(--warn); }
+  h2 { font-size: 52px; font-weight: 800; letter-spacing: -1.5px; line-height: 1.15; }
+  .lead { font-size: 26px; color: var(--body); line-height: 1.6; margin-bottom: 36px; }
+  .lead b { color: var(--ink); }
+
+  /* 형광펜 강조 (THEME_COLOR) */
+  mark { position: relative; z-index: 0; background: none; color: inherit; padding: 0 4px; }
+  mark::after { content: ""; position: absolute; left: 0; right: 0; bottom: .06em; height: .42em; background: var(--lav); z-index: -1; transform: scaleX(0); transform-origin: left; }
+  .slide.active mark::after { animation: drawX .9s cubic-bezier(.6,0,.2,1) forwards; animation-delay: var(--md, 1s); }
+
+  /* ---------- 표지 ---------- */
+  .cover { justify-content: center; align-items: center; text-align: center; padding-top: 80px; }
+  .cover .kicker { font-size: 22px; color: var(--body); letter-spacing: 6px; margin-bottom: 34px; }
+  .cover h1 { font-size: 96px; font-weight: 800; letter-spacing: -3px; line-height: 1.18; }
+  .cover h1 .ln { display: block; overflow: hidden; padding: 0 10px; }
+  .cover h1 .ln > span { display: inline-block; }
+  .slide.active .rise { animation: rise 1s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * 160ms + 200ms); }
+  @keyframes rise { from { transform: translateY(110%); } to { transform: none; } }
+  .cover .rule { width: 0; height: 2px; background: var(--ink); margin: 46px auto 30px; }
+  .slide.active .cover-rule, .cover.active .rule { animation: grow 1s cubic-bezier(.6,0,.2,1) .9s forwards; }
+  @keyframes grow { to { width: 120px; } }
+  .cover .sub { font-size: 26px; color: var(--body); }
+  .cover .presenter { margin-top: 56px; display: inline-flex; gap: 16px; align-items: center; font-size: 22px; padding: 14px 30px; border: 1px solid var(--line); border-radius: 40px; background: var(--paper); }
+  .cover .presenter b { font-weight: 800; }
+  .cover .presenter i { width: 1px; height: 16px; background: var(--line); }
+  .cover .repo { margin-top: 18px; font-family: var(--mono); font-size: 20px; color: var(--body); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+
+  /* ---------- 파이프라인 ---------- */
+  .flow { position: relative; display: flex; justify-content: space-between; margin: -6px 0 34px; }
+  .flow .track { position: absolute; left: 60px; right: 60px; top: 50px; height: 2px; background: var(--line); }
+  .flow .track i { position: absolute; inset: 0; background: var(--ink); transform: scaleX(0); transform-origin: left; }
+  .slide.active .flow .track i { animation: drawX 1.6s cubic-bezier(.6,0,.2,1) .4s forwards; }
+  @keyframes drawX { to { transform: scaleX(1); } }
+  .flow .dot { position: absolute; top: 45px; left: 60px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); opacity: 0; }
+  .slide.active .flow .dot { animation: travel 3.2s ease-in-out 2.2s infinite; }
+  @keyframes travel { 0% { left: 60px; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { left: calc(100% - 72px); opacity: 0; } }
+  .node { position: relative; width: 200px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .node .circle { width: 100px; height: 100px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
+  .node.key .circle { background: var(--ink); color: var(--paper); }
+  .node .nm { margin-top: 20px; font-size: 24px; font-weight: 800; }
+  .node .ds { margin-top: 6px; font-size: 18px; color: var(--body); line-height: 1.45; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .stat { background: var(--paper); border-radius: 18px; padding: 34px 40px; display: flex; align-items: center; gap: 34px; }
+  .stat .big { font-size: 72px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+  .stat .big small { font-size: 28px; margin-left: 4px; }
+  .stat .t { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+  .stat .d { font-size: 20px; color: var(--body); line-height: 1.55; }
+
+  .final { display: grid; grid-template-columns: 620px 1fr; gap: 28px; flex: 1; min-height: 0; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .fact { background: var(--paper); border-radius: 16px; padding: 22px 28px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .fact .k { font-size: 17px; color: var(--mute); }
+  .fact .v { font-size: 26px; font-weight: 800; }
+  .fact .v code { font-family: var(--mono); font-size: 24px; }
+
+  /* ---------- 결과표 ---------- */
+  .table { width: 100%; border-collapse: collapse; font-size: 22px; }
+  .table th { text-align: left; font-size: 17px; color: var(--mute); font-weight: 600; padding: 0 18px 14px; border-bottom: 2px solid var(--ink); letter-spacing: .5px; }
+  .table td { padding: 17px 18px; border-bottom: 1px solid var(--line); vertical-align: middle; line-height: 1.4; }
+  .table td:first-child { font-weight: 800; color: var(--mute); width: 60px; }
+  .table td.what { font-weight: 700; }
+  .tag { display: inline-block; padding: 6px 14px; border-radius: 30px; font-size: 18px; font-weight: 800; white-space: nowrap; }
+  .tag.hit { background: var(--ink); color: var(--paper); }
+  .tag.miss { background: #FBE7DD; color: var(--warn); }
+  .tag.todo { border: 1.5px dashed var(--warn); color: var(--warn); }
+
+  /* ---------- 비교/코드 ---------- */
+  .split { display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; flex: 1; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
+  .cmp { background: var(--paper); border-radius: 16px; padding: 24px 30px; display: flex; align-items: center; justify-content: space-between; }
+  .cmp .k { font-size: 18px; color: var(--mute); margin-bottom: 6px; }
+  .cmp .v { font-family: var(--mono); font-size: 26px; font-weight: 700; }
+  .swatch { width: 54px; height: 54px; border-radius: 12px; }
+  .badge { font-size: 17px; font-weight: 800; padding: 6px 14px; border-radius: 30px; }
+  .badge.ok { background: #E3F1E8; color: var(--ok); }
+  .badge.bad { background: #FBE7DD; color: var(--warn); }
+  .neq { text-align: center; font-size: 34px; font-weight: 800; color: var(--warn); line-height: 1; }
+  .label { font-size: 18px; font-weight: 800; letter-spacing: .5px; color: var(--body); }
+  .label.warn { color: var(--warn); }
+  .label.ok { color: var(--ok); }
+  .code { background: var(--ink); color: #EDEDED; font-family: var(--mono); font-size: 21px; line-height: 1.7; border-radius: 14px; padding: 20px 26px; white-space: pre; }
+  .code .c { color: #8A8A90; }
+  .code .hl { color: var(--lav); }
+  .wide { display: flex; flex-direction: column; gap: 18px; }
+  .cmprow { display: grid; grid-template-columns: 1fr 50px 1fr; align-items: center; gap: 12px; }
+  .shot.term { background: #0C0C0C; flex: none; display: block; padding: 20px 32px; }
+  .shot.term img { height: auto; display: block; }
+  .shot.term.empty { min-height: 150px; display: flex; }
+  .shot.term.empty { background: transparent; }
+  .sol { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .sol > div { display: flex; flex-direction: column; gap: 10px; }
+
+  /* 캡처 자리: images/파일이 있으면 그림, 없으면 점선 안내 */
+  .shot { flex: 1; min-height: 0; border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--paper); }
+  .shot img { width: 100%; height: 100%; object-fit: contain; }
+  .shot.fill img { object-fit: cover; }
+  .shot.empty { border: 2px dashed var(--line); background: transparent; color: var(--mute); font-size: 18px; text-align: center; line-height: 1.7; padding: 20px; }
+  .shot.empty b { color: var(--body); }
+
+  /* ---------- 포트 ---------- */
+  .hub { position: relative; height: 300px; margin-bottom: 30px; margin-top: -20px; }
+  .pin { position: absolute; transform: translate(-50%,-50%); z-index: 2; }
+  .hub .center { width: 150px; height: 150px; border-radius: 50%; background: var(--ink); color: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2; }
+  .hub .center b { font-size: 40px; font-weight: 800; font-family: var(--mono); }
+  .hub .center span { font-size: 15px; color: #BBB; }
+  .hub svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hub svg line { stroke: var(--mute); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .chip { background: var(--paper); border: 1.5px solid var(--ink); border-radius: 40px; padding: 12px 24px; font-size: 20px; font-weight: 700; white-space: nowrap; z-index: 2; }
+  .chip small { display: block; font-size: 14px; color: var(--mute); font-weight: 500; text-align: center; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .card { background: var(--paper); border-radius: 18px; padding: 30px 36px; border-top: 5px solid var(--ink); }
+  .card.warn { border-top-color: var(--warn); }
+  .card .t { font-size: 26px; font-weight: 800; margin-bottom: 14px; }
+  .card ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .card li { font-size: 20px; color: var(--body); line-height: 1.5; padding-left: 18px; position: relative; }
+  .card li::before { content: ""; position: absolute; left: 0; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--mute); }
+  .card li b { color: var(--ink); }
+
+  /* ---------- 실패담 ① ---------- */
+  .bad-line { position: relative; display: inline-block; }
+  .bad-line::after { content: ""; position: absolute; left: -2px; right: -4px; top: 50%; height: 3px; background: var(--warn); transform: scaleX(0); transform-origin: left; }
+  .slide.active .bad-line::after { animation: drawX .6s ease 1.4s forwards; }
+  .slide.active .blink { animation: blink 1.2s ease 1.2s 3; }
+  @keyframes blink { 50% { color: #FF8A5B; text-shadow: 0 0 12px rgba(255,138,91,.6); } }
+  .good-line { color: #9BE3B4; }
+  .steps5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 18px; }
+  .s5 { background: var(--paper); border-radius: 14px; padding: 20px 22px; }
+  .s5 .k { font-size: 16px; font-weight: 800; color: var(--warn); letter-spacing: 1px; margin-bottom: 8px; }
+  .s5 .v { font-size: 19px; line-height: 1.5; }
+  .s5 .v code { font-family: var(--mono); font-size: 17px; }
+
+  /* ---------- 실패담 ② ---------- */
+  .times { display: flex; flex-direction: column; margin-bottom: 24px; }
+  .small-check { font-size: 20px; color: var(--body); margin-bottom: 30px; }
+  .small-check b { color: var(--warn); margin-right: 10px; }
+  .small-check code { font-family: var(--mono); font-size: 18px; color: var(--ink); }
+  .trow { display: grid; grid-template-columns: 90px 150px 1fr 1fr; align-items: center; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .trow:first-child { border-top: 2px solid var(--ink); }
+  .trow .x { font-size: 34px; font-weight: 800; color: var(--warn); font-family: var(--mono); }
+  .trow .w { font-size: 20px; font-weight: 800; }
+  .trow .s { font-size: 20px; color: var(--body); line-height: 1.45; }
+  .trow .r { font-size: 20px; line-height: 1.45; }
+  .routine { display: flex; align-items: center; gap: 14px; }
+  .routine .st { background: var(--ink); color: var(--paper); border-radius: 12px; padding: 18px 24px; font-size: 24px; font-weight: 700; white-space: nowrap; }
+  .routine .st small { display: block; font-size: 16px; color: #AAA; font-weight: 500; font-family: var(--mono); margin-top: 4px; }
+  .routine .ar { width: 30px; height: 2px; background: var(--ink); position: relative; flex: none; }
+  .routine .ar::after { content: ""; position: absolute; right: -1px; top: -5px; border: 6px solid transparent; border-left: 8px solid var(--ink); border-right: 0; }
+
+  /* ---------- 도구 ---------- */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .tool { background: var(--paper); border-radius: 18px; padding: 30px 36px; display: flex; gap: 26px; }
+  .tool .ix { font-size: 44px; font-weight: 800; color: var(--line); line-height: 1; font-family: var(--mono); }
+  .tool .t { font-size: 26px; font-weight: 800; margin-bottom: 10px; }
+  .tool .d { font-size: 20px; color: var(--body); line-height: 1.6; }
+  .tool .d b { color: var(--ink); }
+
+  /* ---------- 마무리 (어두운 슬라이드) ---------- */
+  .dark { background: var(--ink); color: #F1F1EE; }
+  .dark h2 { color: #F1F1EE; }
+  .dark .num { color: var(--lav); }
+  .retro { display: flex; flex-direction: column; gap: 4px; counter-reset: r; }
+  .retro li { list-style: none; display: grid; grid-template-columns: 80px 1fr; align-items: baseline; padding: 15px 0; border-bottom: 1px solid var(--line); font-size: 28px; line-height: 1.45; }
+  .retro li::before { counter-increment: r; content: "0" counter(r); font-family: var(--mono); font-size: 22px; color: var(--accent); }
+  .retro li small { display: block; font-size: 19px; color: var(--body); margin-top: 4px; }
+  .end { justify-content: center; align-items: center; }
+  .thanks { font-size: 160px; font-weight: 800; letter-spacing: -5px; line-height: 1.2; }
+  .thanks .ln { display: block; overflow: hidden; padding: 0 16px; }
+  .thanks .ln > span { display: inline-block; }
+  .stage.on-dark .chrome-top, .stage.on-dark .chrome-bottom { color: #777; }
+  .stage.on-dark .chrome-top b { color: #EEE; }
+  .stage.on-dark .chrome-top::after { background: #333; }
+  .stage.on-dark .progress { background: var(--lav); }
+
+  .help { position: fixed; right: 16px; top: 12px; font-size: 12px; color: #999; z-index: 20; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide.active .a, .slide.active .rise, .slide.active mark, .slide.active .flow .track i, .slide.active .hub svg line { animation-duration: .01s !important; animation-delay: 0s !important; }
+    .slide.active .flow .dot, .slide.active .blink { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="viewport">
+<div class="stage" id="stage">
+
+  <div class="chrome-top"><span><b>DEVOPS PROJECT</b> &nbsp;·&nbsp; 방명록 파이프라인 완주</span><span>2026.12.03</span></div>
+  <div class="chrome-bottom"><span>심재윤 · 202544044</span><span id="pageNo">01 / 09</span></div>
+  <div class="progress" id="progress"></div>
+
+  <!-- 1. 표지 -->
+  <section class="slide cover" data-notes="6주차부터 만든 방명록 앱으로, 값을 바꿔 보며 파이프라인을 끝까지 돌려 본 과정을 발표하겠습니다. (약 5초)">
+    <p class="kicker a">DEVOPS 프로젝트 발표</p>
+    <h1>
+      <span class="ln"><span class="rise">설정을 바꿔 보며</span></span>
+      <span class="ln"><span class="rise" style="--d:1">이해한 <mark style="--md:1.2s">파이프라인</mark></span></span>
+    </h1>
+    <div class="rule"></div>
+    <p class="sub a" style="--d:6">방명록 앱 · Docker → Kubernetes → GitHub Actions → Argo CD</p>
+    <div class="presenter a" style="--d:8"><b>발표자</b> 심재윤 <i></i> 202544044</div>
+    <a class="repo a" style="--d:9" href="https://github.com/OMORI-Aubrey/DevOps" target="_blank" rel="noopener">github.com/OMORI-Aubrey/DevOps</a>
+  </section>
+
+  <!-- 2. 파이프라인 -->
+  <section class="slide" data-notes="결과입니다. 코드 PR부터 Actions, ghcr, 매니페스트 PR, Argo CD, 쿠버네티스까지 13주차 파이프라인을 끝까지 돌렸습니다. 지금 화면처럼 제 이름과 색이 반영된 앱이 Argo CD Synced/Healthy 상태로 떠 있고, 변경은 전부 PR 15개로 했습니다. (약 20초)">
+    <div class="head a"><span class="num">01 · 결과</span><h2>13주차 파이프라인 완주</h2></div>
+    <div class="flow">
+      <div class="track"><i></i></div>
+      <div class="dot"></div>
+      <div class="node a pop" style="--d:2"><div class="circle">PR</div><p class="nm">코드 PR</p><p class="ds">app.py<br>index.html</p></div>
+      <div class="node a pop" style="--d:4"><div class="circle">CI</div><p class="nm">Actions</p><p class="ds">lint · test<br>build</p></div>
+      <div class="node a pop" style="--d:6"><div class="circle">IMG</div><p class="nm">ghcr.io</p><p class="ds">커밋 해시<br>태그</p></div>
+      <div class="node key a pop" style="--d:8"><div class="circle">PR</div><p class="nm">매니페스트 PR</p><p class="ds">image 태그<br>변경</p></div>
+      <div class="node key a pop" style="--d:10"><div class="circle">CD</div><p class="nm">Argo CD</p><p class="ds">Git ↔ 클러스터<br>동기화</p></div>
+      <div class="node a pop" style="--d:12"><div class="circle">K8s</div><p class="nm">Kubernetes</p><p class="ds">롤링<br>업데이트</p></div>
+    </div>
+    <div class="final">
+      <div class="shot fill a fade" style="--d:14" data-src="images/result.png" data-label="최종 방명록 화면 (이름 · 연보라색 · footer)"></div>
+      <div class="facts">
+        <div class="fact a" style="--d:15"><p class="k">Argo CD</p><p class="v">Synced / Healthy</p></div>
+        <div class="fact a" style="--d:16"><p class="k">배포 이미지</p><p class="v"><code>guestbook:dece634</code></p></div>
+        <div class="fact a" style="--d:17"><p class="k">Pod</p><p class="v">3개 · 1/1 Running</p></div>
+        <div class="fact a" style="--d:18"><p class="k">변경 방식</p><p class="v">PR 15개 (#17 ~ #31)</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 결과표 -->
+  <section class="slide" data-notes="설정을 바꿀 때마다 결과를 먼저 예측하고 비교했습니다. 예측이 틀린 곳이 뒤에서 말할 실패담입니다. (약 10초)">
+    <div class="head a" style="margin-bottom:20px"><span class="num">02 · 결과</span><h2>바꿔 본 설정: 예측 vs 결과</h2></div>
+    <p class="lead a" style="--d:1; margin-bottom:22px">바꾸기 전에 결과를 예측하고, 바꾼 뒤 비교 — 예측이 틀린 곳 = <mark style="--md:1.4s">실패담</mark></p>
+    <table class="table">
+      <tr class="a fade" style="--d:1"><th>#</th><th>바꾼 것</th><th>예측</th><th>결과</th></tr>
+      <tr class="a" style="--d:2"><td>1</td><td class="what">APP_TITLE → 내 이름</td><td>ConfigMap만 바뀌고 Pod는 옛 값</td><td><span class="tag miss">타이밍 실수 → 실패담</span></td></tr>
+      <tr class="a" style="--d:3"><td>2</td><td class="what">THEME_COLOR → #D8BFD8</td><td>재시작 전엔 옛 색, 주석 PR로 반영</td><td><span class="tag hit">성공 · 색 바뀜</span></td></tr>
+      <tr class="a" style="--d:4"><td>3</td><td class="what">replicas 2 → 3</td><td>요청이 여러 Pod로 나뉨</td><td><span class="tag hit">성공 · Pod 3개</span></td></tr>
+      <tr class="a" style="--d:5"><td>4</td><td class="what">포트 5000 → 8000</td><td>반만 바꾸면 새 Pod 0/1, 기존 Pod 유지</td><td><span class="tag hit">적중</span></td></tr>
+      <tr class="a" style="--d:6"><td>5</td><td class="what">probe 경로 오류</td><td>readiness: 재시작 없음 / liveness: 재시작 반복</td><td><span class="tag hit">적중</span></td></tr>
+      <tr class="a" style="--d:7"><td>6</td><td class="what">코드 수정 → 새 이미지</td><td>머지 커밋 해시로 태그</td><td><span class="tag hit">적중 · dece634</span></td></tr>
+      <tr class="a" style="--d:8"><td>7</td><td class="what">없는 이미지 태그</td><td>Synced인데 Degraded</td><td><span class="tag hit">적중 · 잠시 후 Degraded</span></td></tr>
+    </table>
+  </section>
+
+  <!-- 4. 이해한 장면 ① -->
+  <section class="slide" data-notes="ConfigMap만 바꾸면 Argo CD는 Synced인데도 Pod 안의 값은 그대로입니다. envFrom은 컨테이너가 시작할 때 한 번만 읽기 때문입니다. 1단계에서는 rollout restart로 손으로 해결했고, 2단계에서는 Pod 템플릿에 config-version 주석을 올리는 PR로 kubectl 없이 Git만으로 반영했습니다. (약 20초)">
+    <div class="head a"><span class="num">03 · 느낀 점</span><h2>설정은 Pod가 <mark style="--md:1s">시작할 때만</mark> 읽힌다</h2></div>
+    <div class="wide">
+      <div class="cmprow">
+        <div class="cmp a left" style="--d:2">
+          <div><p class="k">ConfigMap (Git) · Argo CD</p><p class="v">THEME_COLOR: #D8BFD8</p></div>
+          <span class="badge ok">Synced</span>
+        </div>
+        <p class="neq a pop" style="--d:4">≠</p>
+        <div class="cmp a left" style="--d:5">
+          <div><p class="k">Pod 안 · printenv</p><p class="v">#16a34a</p></div>
+          <span class="badge bad">옛 값 그대로</span>
+        </div>
+      </div>
+      <div class="shot term a fade" style="--d:6" data-src="images/config.png" data-label="ConfigMap 값 vs printenv 값 비교"></div>
+        <div class="sol a" style="--d:8">
+          <div><p class="label warn">1단계 · 손으로</p><div class="code">$ kubectl rollout \
+  restart deploy/guestbook</div></div>
+          <div><p class="label ok">2단계 · Git으로</p><div class="code">annotations:
+  config-version: <span class="hl">"2"</span></div></div>
+        </div>
+    </div>
+  </section>
+
+  <!-- 5. 이해한 장면 ② -->
+  <section class="slide" data-notes="포트를 바꾸려면 ConfigMap의 PORT, containerPort, 두 probe, Service targetPort까지 다섯 곳이 맞아야 합니다. 일부러 probe를 안 바꿨더니 새 Pod는 계속 재시작했지만, 롤링 업데이트가 멈춰서 기존 Pod 3개가 서비스를 지켰습니다. 그다음 이름 붙인 포트로 묶어서 고칠 곳을 줄였습니다. (약 25초)">
+    <div class="head a"><span class="num">04 · 느낀 점</span><h2>포트는 다섯 곳에 묶여 있다</h2></div>
+    <div class="hub">
+      <svg class="a fade" style="--d:8" viewBox="0 0 1408 300" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="704" y1="165" x2="150" y2="75"/>
+        <line x1="704" y1="165" x2="150" y2="240"/>
+        <line x1="704" y1="165" x2="1258" y2="75"/>
+        <line x1="704" y1="165" x2="1258" y2="240"/>
+        <line x1="704" y1="165" x2="704" y2="24"/>
+      </svg>
+      <div class="pin" style="left:50%; top:55%"><div class="center a pop" style="--d:0"><b>8000</b><span>PORT</span></div></div>
+      <div class="pin" style="left:10.6%; top:25%"><div class="chip a pop" style="--d:3">PORT<small>ConfigMap</small></div></div>
+      <div class="pin" style="left:10.6%; top:80%"><div class="chip a pop" style="--d:4">containerPort<small>Deployment</small></div></div>
+      <div class="pin" style="left:89.4%; top:25%"><div class="chip a pop" style="--d:5">liveness port<small>probe</small></div></div>
+      <div class="pin" style="left:89.4%; top:80%"><div class="chip a pop" style="--d:6">readiness port<small>probe</small></div></div>
+      <div class="pin" style="left:50%; top:8%"><div class="chip a pop" style="--d:7">targetPort<small>Service</small></div></div>
+    </div>
+    <div class="cards">
+      <div class="card warn a" style="--d:9">
+        <p class="t">4-a · 일부러 반만 바꿈</p>
+        <ul>
+          <li>새 Pod: <b>0/1, CrashLoopBackOff</b> (재시작 7회)</li>
+          <li>기존 Pod 3개가 :5000으로 <b>서비스 유지</b></li>
+          <li>rollout: progress deadline 초과 → Degraded</li>
+        </ul>
+      </div>
+      <div class="card a" style="--d:10">
+        <p class="t">4-b · 이름 붙인 포트 http</p>
+        <ul>
+          <li>probe와 Service가 <b>이름(http)</b>으로 연결</li>
+          <li>다음엔 ConfigMap · containerPort <b>두 곳만</b></li>
+          <li>EndpointSlice 포트 8000 확인</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 실패담 ① -->
+  <section class="slide" data-notes="4-b를 머지했는데 Argo CD가 Sync Unknown이 됐습니다. application의 status.conditions를 보니 ComparisonError, containerPort 키가 없다는 메시지였습니다. ports에 하이픈을 두 개 써서 이름만 있는 포트와 번호만 있는 포트, 두 개로 해석된 것이었습니다. CI는 파이썬만 검사해서 PR이 통과됐습니다. 하이픈을 지우는 PR로 Synced/Healthy가 됐고, CI는 검사한 것만 보장한다는 걸 배웠습니다. (약 30초)">
+    <div class="head a"><span class="num warn">05 · 실패담 ①</span><h2>하이픈 하나로 Sync: Unknown</h2></div>
+    <div class="wide">
+      <div class="sol">
+        <div class="a left" style="--d:2"><p class="label warn" style="margin-bottom:10px">틀린 YAML · 포트 2개로 해석</p><div class="code">ports:
+  - name: http
+  <span class="blink">- <span class="bad-line">containerPort: 8000</span></span></div></div>
+        <div class="a left" style="--d:5"><p class="label ok" style="margin-bottom:10px">고친 YAML · PR #23</p><div class="code">ports:
+  - name: http
+    <span class="good-line">containerPort: 8000</span></div></div>
+      </div>
+      <div class="shot term a fade" style="--d:6" data-src="images/sync-unknown.png" data-label="증상: kubectl로 본 Unknown Degraded"></div>
+    </div>
+    <div class="steps5">
+      <div class="s5 a" style="--d:8"><p class="k">증상</p><p class="v">Sync: Unknown<br>Health: Degraded</p></div>
+      <div class="s5 a" style="--d:9"><p class="k">확인</p><p class="v"><code>status.conditions</code><br>→ ComparisonError</p></div>
+      <div class="s5 a" style="--d:10"><p class="k">원인</p><p class="v">하이픈 2개 → 포트 2개<br>CI는 YAML 검사 안 함</p></div>
+      <div class="s5 a" style="--d:11"><p class="k">조치</p><p class="v">하이픈 제거 PR #23<br>→ Synced / Healthy</p></div>
+      <div class="s5 a" style="--d:12"><p class="k">배운 점</p><p class="v">CI는 검사한 것만 보장<br>YAML도 검증해야 함</p></div>
+    </div>
+  </section>
+
+  <!-- 7. 실패담 ② -->
+  <section class="slide" data-notes="같은 유형의 실수를 세 번 했습니다. 동기화 전에, 머지 전에, refresh 전에 확인해서 옛 상태를 보고 헤맸습니다. 확인은 Argo CD 동기화 기록과 Pod 생성 시각 비교, gh pr list, kubectl get rs로 했습니다. 그래서 머지, refresh, 리비전 확인, rollout status, Pod 이름 지정 순서를 루틴으로 만들었습니다. (약 25초) — 시간이 남으면: minikube 재시작 후 Pod 0/1을 rollout restart로 해결, 원인은 Redis 연결 순서로 '추정'">
+    <div class="head a"><span class="num warn">06 · 실패담 ②</span><h2>반영되기 <mark style="--md:1s">전에</mark> 확인했다</h2></div>
+    <div class="times">
+      <div class="trow a" style="--d:2"><span class="x">×1</span><span class="w">1단계</span><span class="s">ConfigMap · printenv는 옛 값, 웹은 새 값</span><span class="r">Argo CD <b>동기화 전</b> 확인 + exec가 롤링 중 옛 Pod에 붙음</span></div>
+      <div class="trow a" style="--d:4"><span class="x">×2</span><span class="w">4-a</span><span class="s">포트를 바꿨는데 로그가 :5000</span><span class="r"><b>PR 머지 전</b> 확인 (#21 OPEN)</span></div>
+      <div class="trow a" style="--d:6"><span class="x">×3</span><span class="w">4-c</span><span class="s">고친 뒤에도 Sync: Unknown</span><span class="r"><b>refresh 전</b> 확인 (이전 오류가 남아 있음)</span></div>
+    </div>
+    <p class="small-check a" style="--d:7"><b>확인</b> Argo CD 동기화 시각 vs Pod 생성 시각 · <code>gh pr list</code> · <code>kubectl get rs</code></p>
+    <p class="label a" style="--d:8; margin-bottom:16px; color:var(--warn)">배운 점 → 확인 루틴</p>
+    <div class="routine">
+      <div class="st a pop" style="--d:9">머지<small>gh pr merge</small></div><span class="ar a fade" style="--d:10"></span>
+      <div class="st a pop" style="--d:10">refresh<small>annotate refresh</small></div><span class="ar a fade" style="--d:11"></span>
+      <div class="st a pop" style="--d:11">리비전 = HEAD<small>git rev-parse</small></div><span class="ar a fade" style="--d:12"></span>
+      <div class="st a pop" style="--d:12">rollout status<small>교체 완료 대기</small></div><span class="ar a fade" style="--d:13"></span>
+      <div class="st a pop" style="--d:13">Pod 지정 확인<small>exec &lt;pod&gt;</small></div>
+    </div>
+  </section>
+
+  <!-- 8. 도구별 느낀 점 -->
+  <section class="slide" data-notes="도커는 설정을 이미지 밖에서 덮어쓸 수 있다는 점, 쿠버네티스는 probe와 롤링 업데이트가 서비스를 지켜 준다는 점, 액션은 커밋 해시로 추적되지만 검사한 것만 보장한다는 점, Argo CD는 Git이 진실이고 Synced가 정상이라는 뜻은 아니라는 점을 느꼈습니다. (약 20초) — 본인 말로 고쳐 말하기">
+    <div class="head a"><span class="num">07 · 느낀 점</span><h2>도구별로 느낀 점</h2></div>
+    <div class="grid2">
+      <div class="tool a" style="--d:2"><span class="ix">01</span><div><p class="t">Docker / Compose</p><p class="d">app.py 기본값 → Dockerfile ENV → compose · ConfigMap 순으로 덮어씀. <b>이미지는 그대로, 설정만</b> 바꿀 수 있다.</p></div></div>
+      <div class="tool a" style="--d:3"><span class="ix">02</span><div><p class="t">Kubernetes</p><p class="d">선언하면 맞춰 준다. probe와 롤링 업데이트가 <b>잘못된 배포로부터 서비스를 지킨다</b>는 걸 직접 깨 보고 알았다.</p></div></div>
+      <div class="tool a" style="--d:4"><span class="ix">03</span><div><p class="t">GitHub Actions</p><p class="d">커밋 해시 태그(dece634)로 이미지 출처를 추적. 하지만 <b>검사한 것만 보장</b>한다 — YAML 오류는 통과했다.</p></div></div>
+      <div class="tool a" style="--d:5"><span class="ix">04</span><div><p class="t">Argo CD</p><p class="d">Git이 진실. 원복도 git revert -m 1 PR로. <b>Synced는 “Git대로 했다”</b>일 뿐 정상이라는 뜻이 아니다.</p></div></div>
+    </div>
+  </section>
+
+  <!-- 9. 다시 한다면 -->
+  <section class="slide" data-notes="다시 한다면 확인 루틴부터 정하고, CI에 YAML 검증을 넣고, 포트와 ConfigMap 반영 방식을 처음부터 설계하고, 막히면 재시작 전에 로그부터 남기고, Issue를 먼저 만들어 Issue 기반으로 작업하겠습니다. (약 15초) — 2번 YAML 검증은 실제로 하지 않은 아이디어이므로 '다음에 하겠다'로 말하기. 4번은 minikube 재시작 후 Pod 0/1 원인을 로그 없이 재시작해서 확정 못 한 경험에서 나옴.">
+    <div class="head a"><span class="num">08 · 느낀 점</span><h2>다시 한다면 먼저 할 것</h2></div>
+    <ol class="retro">
+      <li class="a left" style="--d:2"><div>확인 루틴부터 정한다<small>머지 → refresh → 리비전 → rollout status</small></div></li>
+      <li class="a left" style="--d:3"><div>CI에 YAML 검증 단계를 추가한다<small>실패담 ① 예방</small></div></li>
+      <li class="a left" style="--d:4"><div>포트는 이름 붙인 포트로, ConfigMap엔 config-version 주석을<small>처음부터 설계</small></div></li>
+      <li class="a left" style="--d:5"><div>막히면 재시작하기 전에 로그부터 남긴다<small>원인을 확정하지 못한 경험에서</small></div></li>
+      <li class="a left" style="--d:6"><div>Issue부터 만들고 Issue 기반으로 작업한다<small>작업 목적과 이유를 Issue에 남기고 PR과 연결</small></div></li>
+    </ol>
+  </section>
+
+  <!-- 10. 감사합니다 -->
+  <section class="slide end" data-notes="감사합니다.">
+    <h1 class="thanks"><span class="ln"><span class="rise"><mark style="--md:1s">감사합니다</mark></span></span></h1>
+  </section>
+
+</div>
+</div>
+
+<div class="help" id="help">← → 이동</div>
+
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var pageNo = document.getElementById('pageNo');
+  var progress = document.getElementById('progress');
+  var help = document.getElementById('help');
+  var cur = 0;
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+
+  // 화면 크기에 맞춰 1600x900 무대를 확대/축소
+  function fit() {
+    var s = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+    stage.style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  // 캡처 자리: images/파일이 있으면 그림을, 없으면 안내 문구를 보여줌
+  document.querySelectorAll('.shot').forEach(function (el) {
+    var src = el.getAttribute('data-src');
+    var label = el.getAttribute('data-label') || '';
+    var img = new Image();
+    img.alt = label;
+    img.onload = function () { el.classList.remove('empty'); el.innerHTML = ''; el.appendChild(img); };
+    img.onerror = function () {
+      el.classList.add('empty');
+      el.innerHTML = '<div><b>캡처 넣을 자리</b><br>' + label + '<br>project/' + src + ' 로 저장하면 자동 표시</div>';
+    };
+    img.src = src;
+  });
+
+  function frags(i) { return Array.prototype.slice.call(slides[i].querySelectorAll('.f')); }
+
+  function show(i, fromBack) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, k) {
+      s.classList.toggle('active', k === cur);
+    });
+    // 뒤로 왔을 때는 클릭 요소를 모두 보여준 상태로
+    frags(cur).forEach(function (f) { f.classList.toggle('on', !!fromBack); });
+    stage.classList.toggle('on-dark', slides[cur].classList.contains('dark'));
+    pageNo.textContent = pad(cur + 1) + ' / ' + pad(slides.length);
+    progress.style.width = ((cur + 1) / slides.length * 100) + '%';
+    if (location.hash !== '#' + (cur + 1)) history.replaceState(null, '', '#' + (cur + 1));
+  }
+
+  // 애니메이션 다시 재생을 위해 active를 잠깐 뺐다가 붙임
+  function go(i, fromBack) {
+    slides[cur].classList.remove('active');
+    void stage.offsetWidth;
+    show(i, fromBack);
+  }
+
+  function next() {
+    var hidden = frags(cur).filter(function (f) { return !f.classList.contains('on'); });
+    if (hidden.length) { hidden[0].classList.add('on'); return; }
+    if (cur < slides.length - 1) go(cur + 1);
+  }
+  function prev() {
+    var shown = frags(cur).filter(function (f) { return f.classList.contains('on'); });
+    if (shown.length) { shown[shown.length - 1].classList.remove('on'); return; }
+    if (cur > 0) go(cur - 1, true);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].indexOf(e.key) >= 0) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].indexOf(e.key) >= 0) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(slides.length - 1);
+    else if (e.key === 'r' || e.key === 'R') go(cur); // 현재 슬라이드 애니메이션 다시 재생
+  });
+
+  // 화면 클릭: 오른쪽 2/3 = 다음, 왼쪽 1/3 = 이전
+  document.querySelector('.viewport').addEventListener('click', function (e) {
+    if (e.clientX < window.innerWidth / 3) prev(); else next();
+  });
+
+  setTimeout(function () { help.style.opacity = '0'; help.style.transition = 'opacity 1s'; }, 4000);
+
+  var start = parseInt((location.hash || '').replace('#', ''), 10);
+  show(isNaN(start) ? 0 : start - 1);
+})();
+</script>
+</body>
+</html>
